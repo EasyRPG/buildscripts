@@ -347,6 +347,9 @@ function patches_common {
 		(cd $LIBSNDFILE_DIR
 			perl -pi -e 's/ examples tests//' Makefile.am
 			perl -pi -e 's/ examples regtest tests programs//' Makefile.am
+
+			# Remove bool redefinition (breaks gcc15): remove when libsndfile is updated
+			patch -Np1 < $_SCRIPT_DIR/libsndfile-gcc15.patch
 			autoreconf -fi
 		)
 	fi
