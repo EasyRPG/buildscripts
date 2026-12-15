@@ -392,6 +392,18 @@ function patches_common {
 		)
 	fi
 
+	# fluidsynth: disable executable
+	if [ -d "$FLUIDSYNTH_DIR" ]; then
+		verbosemsg "fluidsynth"
+
+		(cd $FLUIDSYNTH_DIR
+			patch -Np0 < $_SCRIPT_DIR/fluidsynth-no-exe.patch
+
+			# std::clamp needs C++17 but the default is C++11 for osal=embedded
+			perl -pi -e 's/std::clamp\(x, fmin, fmax\)/std::min(std::max(x, fmin), fmax)/' src/drivers/fluid_audio_convert.h
+		)
+	fi
+
 	verbosemsg "ICU"
 	cp icudt*.dat $ICU_DIR/source/data/in
 	(cd $ICU_DIR/source
