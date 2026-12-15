@@ -22,11 +22,6 @@ if [ ! -f .patches-applied ]; then
 
 	patches_common
 
-	# Fix ICU (Remove when 79.1 is released)
-	(cd $ICU_DIR
-		patch -Np2 < $SCRIPT_DIR/../shared/extra/icu-fix-data.patch
-	)
-
 	touch .patches-applied
 fi
 
@@ -95,7 +90,9 @@ function build() {
 
 export MAKEFLAGS="-j${nproc:-2}"
 
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 install_lib_icu_native
+unset SDKROOT
 
 set_build_flags "x86_64" "x86_64-apple-darwin"
 build
