@@ -89,7 +89,9 @@ function build() {
 
 export MAKEFLAGS="-j${nproc:-2}"
 
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 install_lib_icu_native
+unset SDKROOT
 
 # Required for freetype, otherwise adds "-mmacosx-version-min"
 export CMAKE_SYSTEM_NAME="iOS"

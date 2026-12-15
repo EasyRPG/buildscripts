@@ -90,7 +90,9 @@ function build() {
 
 export MAKEFLAGS="-j${nproc:-2}"
 
+export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 install_lib_icu_native
+unset SDKROOT
 
 set_build_flags "x86_64" "x86_64-apple-darwin"
 build
