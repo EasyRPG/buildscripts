@@ -347,6 +347,9 @@ function patches_common {
 		(cd $LIBSNDFILE_DIR
 			perl -pi -e 's/ examples tests//' Makefile.am
 			perl -pi -e 's/ examples regtest tests programs//' Makefile.am
+
+			# Remove bool redefinition (breaks gcc15): remove when libsndfile is updated
+			patch -Np1 < $_SCRIPT_DIR/libsndfile-gcc15.patch
 			autoreconf -fi
 		)
 	fi
@@ -386,6 +389,18 @@ function patches_common {
 		(cd $LHASA_DIR
 			perl -pi -e 's/ src test//' Makefile.am
 			autoreconf -fi
+		)
+	fi
+
+	# fluidsynth: disable executable
+	if [ -d "$FLUIDSYNTH_DIR" ]; then
+		verbosemsg "fluidsynth"
+
+		(cd $FLUIDSYNTH_DIR
+			patch -Np0 < $_SCRIPT_DIR/fluidsynth-no-exe.patch
+
+			# std::clamp needs C++17 but the default is C++11 for osal=embedded
+			perl -pi -e 's/std::clamp\(x, fmin, fmax\)/std::min(std::max(x, fmin), fmax)/' src/drivers/fluid_audio_convert.h
 		)
 	fi
 
