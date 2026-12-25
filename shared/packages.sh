@@ -61,8 +61,8 @@ LIBSAMPLERATE_URL="https://github.com/libsndfile/libsamplerate/releases/download
 LIBSAMPLERATE_ARGS="-DLIBSAMPLERATE_EXAMPLES=OFF -DBUILD_TESTING=OFF"
 LIBSAMPLERATE_DIR="libsamplerate-0.2.2"
 
-WILDMIDI_URL="https://github.com/Mindwerks/wildmidi/archive/wildmidi-0.5.1.tar.gz"
-WILDMIDI_DIR="wildmidi-wildmidi-0.5.1"
+WILDMIDI_URL="https://github.com/Mindwerks/wildmidi/archive/wildmidi-0.5.2.tar.gz"
+WILDMIDI_DIR="wildmidi-wildmidi-0.5.2"
 WILDMIDI_ARGS="-DWANT_PLAYER=OFF -DWANT_STATIC=ON -DBUILD_TESTING=OFF"
 
 OPUS_URL="https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz"
