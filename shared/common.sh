@@ -244,6 +244,26 @@ function install_lib_liblcf {
 	fi
 }
 
+# ffmpeg has its own configure script that is not compatible with autotools
+function install_lib_ffmpeg {
+	headermsg "**** Building ${1%-*} ****"
+
+	ccachify_compiler
+
+	(cd $1
+		shift
+
+		# CFLAGS are not used for assembler files
+		ASFLAGS="$CFLAGS" $CONFIGURE_WRAPPER ./configure --prefix=$PLATFORM_PREFIX \
+			${CC:+--cc="$CC"} ${CXX:+--cxx="$CXX"} $@
+		make clean
+		make
+		make install
+	)
+
+	unccachify_compiler
+}
+
 function install_lib_icu_native {
 	headermsg "**** Building ICU (native) ****"
 
@@ -404,6 +424,16 @@ function patches_common {
 		)
 	fi
 
+	# ffmpeg: allocate tables on heap, remove unused transforms (saves up to 2.4 MiB)
+	if [ -d "$FFMPEG_DIR" ]; then
+		verbosemsg "ffmpeg"
+
+		(cd $FFMPEG_DIR
+			patch -Np1 < $_SCRIPT_DIR/ffmpeg-heap-tables.patch
+			patch -Np1 < $_SCRIPT_DIR/ffmpeg-tx-reduce.patch
+		)
+	fi
+
 	verbosemsg "ICU"
 	cp icudt*.dat $ICU_DIR/source/data/in
 	(cd $ICU_DIR/source
@@ -420,7 +450,7 @@ function cleanup {
 	libvorbis-*/ tremor-*/ mpg123-*/ libsndfile-*/ libxmp-lite-*/ speexdsp-*/ \
 	libsamplerate-*/ wildmidi-*/ opus-*/ opusfile-*/ icu/ icu-native/ icu-cross/ \
 	SDL3-*/ fmt-*/ FluidLite-*/ fluidsynth-*/ json-*/ inih-*/ \
-	lhasa-*/ freeimage-* liblcf/
+	lhasa-*/ ffmpeg-*/ freeimage-* liblcf/
 	rm -f *.zip *.bz2 *.gz *.xz *.tgz icudt* .patches-applied config.cache meson-cross.txt
 	rm -rf sbin/ share/
 	rm -f lib/*.la

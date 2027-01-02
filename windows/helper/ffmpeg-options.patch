@@ -1,0 +1,23 @@
+diff --git a/ports/ffmpeg/portfile.cmake b/ports/ffmpeg/portfile.cmake
+index c89a6a89..5188acca 100644
+--- a/ports/ffmpeg/portfile.cmake
++++ b/ports/ffmpeg/portfile.cmake
+@@ -826,6 +826,18 @@ if(VCPKG_LIBRARY_LINKAGE STREQUAL "static")
+     set(OPTIONS "${OPTIONS} --pkg-config-flags=--static")
+ endif()
+ 
++# EASYRPG CUSTOM
++# Only build what the Player needs, keep in sync with shared/packages.ini
++string(APPEND OPTIONS " --disable-everything --disable-network --enable-small")
++string(APPEND OPTIONS " --disable-d3d11va --disable-d3d12va --disable-dxva2 --disable-mediafoundation")
++string(APPEND OPTIONS " --enable-demuxer=avi,mpegps,mpegvideo,mov,matroska")
++string(APPEND OPTIONS " --enable-parser=mpeg4video,mpegaudio,mjpeg,mpegvideo,vc1,h264,vp8,aac,vorbis,opus")
++string(APPEND OPTIONS " --enable-decoder=mpeg4,cinepak,mjpeg,mpeg1video,mpeg2video,mpegvideo,h264,vp8")
++string(APPEND OPTIONS " --enable-decoder=msmpeg4v1,msmpeg4v2,msmpeg4v3,wmv1,wmv2,wmv3,indeo3,indeo4,indeo5")
++string(APPEND OPTIONS " --enable-decoder=truemotion1,msvideo1,msrle,dvvideo,rawvideo")
++string(APPEND OPTIONS " --enable-decoder=mp2,mp3,aac,vorbis,opus,adpcm_ms,adpcm_ima_dk3,truespeech,pcm_s16le,pcm_u8")
++# EASYRPG END
++
+ message(STATUS "Building Options: ${OPTIONS}")
+ 
+ # Release build

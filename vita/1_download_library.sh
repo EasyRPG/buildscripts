@@ -88,6 +88,10 @@ download_and_extract $INIH_URL
 rm -rf $LHASA_DIR
 download_and_extract $LHASA_URL
 
+# ffmpeg
+rm -rf $FFMPEG_DIR
+download_and_extract $FFMPEG_URL
+
 # fmt
 rm -rf $FMT_DIR
 download_and_extract $FMT_URL

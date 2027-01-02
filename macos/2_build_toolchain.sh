@@ -80,6 +80,8 @@ function build() {
 	install_lib_cmake $NLOHMANNJSON_DIR $NLOHMANNJSON_ARGS
 	install_lib_meson $INIH_DIR $INIH_ARGS
 	install_lib $LHASA_DIR $LHASA_ARGS
+	install_lib_ffmpeg $FFMPEG_DIR $FFMPEG_ARGS \
+		--enable-cross-compile --arch=${TARGET_HOST%%-*}
 	install_lib_cmake $FMT_DIR $FMT_ARGS
 	install_lib_icu_cross
 	icu_force_data_install

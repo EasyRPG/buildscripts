@@ -94,6 +94,9 @@ install_lib $OPUSFILE_DIR $OPUSFILE_ARGS
 install_lib_cmake $FLUIDSYNTH_DIR $FLUIDSYNTH_ARGS -Dosal=embedded
 install_lib_meson $INIH_DIR $INIH_ARGS
 install_lib $LHASA_DIR $LHASA_ARGS
+install_lib_ffmpeg $FFMPEG_DIR $FFMPEG_ARGS \
+	--cross-prefix=$TARGET_HOST- --arch=aarch64 --target-os=none \
+	--disable-pthreads --extra-libs=-lnx
 install_lib_cmake $FMT_DIR $FMT_ARGS
 install_lib_icu_cross
 install_lib_liblcf

@@ -95,6 +95,10 @@ install_lib_cmake $OPUS_DIR $OPUS_ARGS -DOPUS_FIXED_POINT=ON -DOPUS_FORTIFY_SOUR
 install_lib $OPUSFILE_DIR $OPUSFILE_ARGS --enable-fixed-point
 install_lib_meson $INIH_DIR $INIH_ARGS
 install_lib $LHASA_DIR $LHASA_ARGS
+install_lib_ffmpeg $FFMPEG_DIR $FFMPEG_ARGS \
+	--cross-prefix=$TARGET_HOST- --arch=ppc --target-os=none \
+	--disable-pthreads --disable-altivec \
+	--extra-cflags=-Wno-incompatible-pointer-types
 install_lib_cmake $FMT_DIR $FMT_ARGS
 install_lib_icu_cross
 install_lib_liblcf
