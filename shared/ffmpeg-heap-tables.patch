@@ -1,0 +1,204 @@
+From f2155da024ad77017c0e4ab572a7b73829d2275b Mon Sep 17 00:00:00 2001
+From: "Claude Opus 5.6" <noreply@anthropic.com>
+Date: Sat, 2 Jan 2027 02:12:50 +0100
+Subject: [PATCH] avcodec: allocate large tables on the heap
+
+Moves 1465 KiB from .bss to the heap. The tables are allocated when the first
+decoder using them is opened and are never freed.
+Affects Indeo 4/5, MPEG-4, MS-MPEG4, WMV1/2/3, VC-1, H.263 and MP1/2/3.
+
+Allocation failures are not handled. Breaks --enable-hardcoded-tables.
+---
+ libavcodec/intrax8.c                      |  3 +--
+ libavcodec/ivi.c                          |  2 +-
+ libavcodec/mpeg4videodec.c                |  3 +--
+ libavcodec/mpegaudio_tablegen.h           | 11 +++++++++--
+ libavcodec/mpegaudiodata.h                |  4 ++--
+ libavcodec/mpegaudiodec_common_tablegen.h |  8 ++++++--
+ libavcodec/msmpeg4dec.c                   |  3 +--
+ libavcodec/rl.h                           |  2 +-
+ libavcodec/vc1dec.c                       |  3 +--
+ libavcodec/vlc.h                          |  2 ++
+ 10 files changed, 25 insertions(+), 16 deletions(-)
+
+diff --git a/libavcodec/intrax8.c b/libavcodec/intrax8.c
+index ada5fc3..16b3152 100644
+--- a/libavcodec/intrax8.c
++++ b/libavcodec/intrax8.c
+@@ -59,8 +59,7 @@ static av_cold const VLCElem *x8_init_vlc(VLCInitState *state, int nb_bits,
+ 
+ static av_cold void x8_vlc_init(void)
+ {
+-    static VLCElem vlc_buf[VLC_BUFFER_SIZE];
+-    VLCInitState state = VLC_INIT_STATE(vlc_buf);
++    VLCInitState state = VLC_INIT_STATE_ALLOC(VLC_BUFFER_SIZE);
+     int i;
+ 
+ // set ac tables
+diff --git a/libavcodec/ivi.c b/libavcodec/ivi.c
+index a38f382..8d367e7 100644
+--- a/libavcodec/ivi.c
++++ b/libavcodec/ivi.c
+@@ -162,7 +162,7 @@ static int ivi_create_huff_from_desc(const IVIHuffDesc *cb, VLC *vlc, int flag)
+ static av_cold void ivi_init_static_vlc(void)
+ {
+     int i;
+-    static VLCElem table_data[8192 * 16];
++    VLCElem *table_data = av_calloc(8192 * 16, sizeof(*table_data));
+ 
+     for (i = 0; i < 8; i++) {
+         ivi_mb_vlc_tabs[i].table = table_data + i * 2 * 8192;
+diff --git a/libavcodec/mpeg4videodec.c b/libavcodec/mpeg4videodec.c
+index e080c83..91b425d 100644
+--- a/libavcodec/mpeg4videodec.c
++++ b/libavcodec/mpeg4videodec.c
+@@ -3951,8 +3951,7 @@ static int mpeg4_update_thread_context_for_user(AVCodecContext *dst,
+ 
+ static av_cold void mpeg4_init_static(void)
+ {
+-    static VLCElem vlc_buf[6498];
+-    VLCInitState state = VLC_INIT_STATE(vlc_buf);
++    VLCInitState state = VLC_INIT_STATE_ALLOC(6498);
+ 
+     VLC_INIT_STATIC_TABLE_FROM_LENGTHS(studio_luma_dc, STUDIO_INTRA_BITS, 19,
+                                        &ff_mpeg4_studio_dc_luma[0][1], 2,
+diff --git a/libavcodec/mpegaudio_tablegen.h b/libavcodec/mpegaudio_tablegen.h
+index bae6962..909b41f 100644
+--- a/libavcodec/mpegaudio_tablegen.h
++++ b/libavcodec/mpegaudio_tablegen.h
+@@ -34,13 +34,13 @@
+ #if defined(BUILD_TABLES) || !USE_FLOATS
+ #define FIXED_TABLE
+ static uint32_t exp_table_fixed[512];
+-static uint32_t expval_table_fixed[512][16];
++static uint32_t (*expval_table_fixed)[16];
+ #endif
+ 
+ #if defined(BUILD_TABLES) || USE_FLOATS
+ #define FLOAT_TABLE
+ static float exp_table_float[512];
+-static float expval_table_float[512][16];
++static float (*expval_table_float)[16];
+ #endif
+ 
+ #define IMDCT_SCALAR 1.759
+@@ -58,6 +58,13 @@ static av_cold void mpegaudio_tableinit(void)
+     double exp2_base = 2.11758236813575084767080625169910490512847900390625e-22; // 2^(-72)
+     double exp2_val;
+ 
++#ifdef FIXED_TABLE
++    expval_table_fixed = av_calloc(512, sizeof(*expval_table_fixed));
++#endif
++#ifdef FLOAT_TABLE
++    expval_table_float = av_calloc(512, sizeof(*expval_table_float));
++#endif
++
+     for (i = 0; i < 16; ++i)
+         pow43_lut[i] = i * cbrt(i);
+ 
+diff --git a/libavcodec/mpegaudiodata.h b/libavcodec/mpegaudiodata.h
+index 75e5bef..1882444 100644
+--- a/libavcodec/mpegaudiodata.h
++++ b/libavcodec/mpegaudiodata.h
+@@ -51,8 +51,8 @@ extern const unsigned char * const ff_mpa_alloc_tables[5];
+ extern const int8_t   ff_table_4_3_exp  [TABLE_4_3_SIZE];
+ extern const uint32_t ff_table_4_3_value[TABLE_4_3_SIZE];
+ #else
+-extern int8_t   ff_table_4_3_exp  [TABLE_4_3_SIZE];
+-extern uint32_t ff_table_4_3_value[TABLE_4_3_SIZE];
++extern int8_t   *ff_table_4_3_exp;
++extern uint32_t *ff_table_4_3_value;
+ #endif
+ 
+ /* VLCs for decoding layer 3 huffman tables */
+diff --git a/libavcodec/mpegaudiodec_common_tablegen.h b/libavcodec/mpegaudiodec_common_tablegen.h
+index bf402c9..138cfbd 100644
+--- a/libavcodec/mpegaudiodec_common_tablegen.h
++++ b/libavcodec/mpegaudiodec_common_tablegen.h
+@@ -34,9 +34,10 @@
+ #else
+ #include <math.h>
+ #include "libavutil/attributes.h"
++#include "libavutil/mem.h"
+ 
+-int8_t   ff_table_4_3_exp  [TABLE_4_3_SIZE];
+-uint32_t ff_table_4_3_value[TABLE_4_3_SIZE];
++int8_t   *ff_table_4_3_exp;
++uint32_t *ff_table_4_3_value;
+ 
+ #define FRAC_BITS 23
+ #define IMDCT_SCALAR 1.759
+@@ -51,6 +52,9 @@ static av_cold void mpegaudiodec_common_tableinit(void)
+     };
+     double pow43_val = 0;
+ 
++    ff_table_4_3_exp   = av_calloc(TABLE_4_3_SIZE, sizeof(*ff_table_4_3_exp));
++    ff_table_4_3_value = av_calloc(TABLE_4_3_SIZE, sizeof(*ff_table_4_3_value));
++
+     for (int i = 1; i < TABLE_4_3_SIZE; i++) {
+         double f, fm;
+         int e, m;
+diff --git a/libavcodec/msmpeg4dec.c b/libavcodec/msmpeg4dec.c
+index 23f302d..9279433 100644
+--- a/libavcodec/msmpeg4dec.c
++++ b/libavcodec/msmpeg4dec.c
+@@ -308,8 +308,7 @@ static int msmpeg4v34_decode_mb(H263DecContext *const h)
+ /* init all vlc decoding tables */
+ static av_cold void msmpeg4_decode_init_static(void)
+ {
+-    static VLCElem vlc_buf[3714 + 2694 + 1636 + 2648 + 1532 + 2488];
+-    VLCInitState state = VLC_INIT_STATE(vlc_buf);
++    VLCInitState state = VLC_INIT_STATE_ALLOC(3714 + 2694 + 1636 + 2648 + 1532 + 2488);
+ 
+     INIT_FIRST_VLC_RL(ff_rl_table[0], 642);
+     INIT_FIRST_VLC_RL(ff_rl_table[1], 1104);
+diff --git a/libavcodec/rl.h b/libavcodec/rl.h
+index 2588de2..3a73efa 100644
+--- a/libavcodec/rl.h
++++ b/libavcodec/rl.h
+@@ -82,7 +82,7 @@ void ff_rl_init_vlc(RLTable *rl, unsigned static_size);
+ 
+ #define VLC_INIT_RL(rl, static_size)\
+ {\
+-    static RL_VLC_ELEM rl_vlc_table[32][static_size];\
++    RL_VLC_ELEM (*rl_vlc_table)[static_size] = av_calloc(32, sizeof(*rl_vlc_table));\
+ \
+     for (int q = 0; q < 32; q++) \
+         rl.rl_vlc[q] = rl_vlc_table[q]; \
+diff --git a/libavcodec/vc1dec.c b/libavcodec/vc1dec.c
+index a4d465d..7c76c7b 100644
+--- a/libavcodec/vc1dec.c
++++ b/libavcodec/vc1dec.c
+@@ -493,8 +493,7 @@ av_cold void ff_vc1_init_transposed_scantables(VC1Context *v)
+ 
+ static av_cold void vc1_init_static(void)
+ {
+-    static VLCElem vlc_table[32372];
+-    VLCInitState state = VLC_INIT_STATE(vlc_table);
++    VLCInitState state = VLC_INIT_STATE_ALLOC(32372);
+ 
+     VLC_INIT_STATIC_TABLE(ff_vc1_norm2_vlc, VC1_NORM2_VLC_BITS, 4,
+                           vc1_norm2_bits,  1, 1,
+diff --git a/libavcodec/vlc.h b/libavcodec/vlc.h
+index 7eecd96..8b39062 100644
+--- a/libavcodec/vlc.h
++++ b/libavcodec/vlc.h
+@@ -23,6 +23,7 @@
+ #include <stdint.h>
+ 
+ #include "libavutil/macros.h"
++#include "libavutil/mem.h"
+ 
+ #define VLC_MULTI_MAX_SYMBOLS 6
+ 
+@@ -223,6 +224,7 @@ typedef struct VLCInitState {
+ } VLCInitState;
+ 
+ #define VLC_INIT_STATE(_table) { .table = (_table), .size = FF_ARRAY_ELEMS(_table) }
++#define VLC_INIT_STATE_ALLOC(_size) { .table = av_calloc(_size, sizeof(VLCElem)), .size = (_size) }
+ 
+ void ff_vlc_init_table_from_lengths(VLCElem table[], int table_size,
+                                     int nb_bits, int nb_codes,
+-- 
+2.56.0
+

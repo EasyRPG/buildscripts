@@ -1,0 +1,108 @@
+From 64ad2e30098ce8278d78419b1e219e4180239859 Mon Sep 17 00:00:00 2001
+From: "Claude Opus 5.6" <noreply@anthropic.com>
+Date: Sat, 2 Jan 2027 02:12:50 +0100
+Subject: [PATCH] avutil/tx: remove unused transforms
+
+Removes the double and int32 transforms. Saves 768 KiB of .bss and about
+100 KiB of code. Only the fixed point AAC and AC-3 decoders, the DCA encoder
+and some filters need them. av_tx_init() fails for these types.
+
+Removes the tables for transforms above 8192. Saves 240 KiB of .bss. AAC, Opus
+and Vorbis need at most 4096. Kept with x86 or AArch64 assembly, which
+references the tables.
+---
+ libavutil/Makefile      |  2 --
+ libavutil/tx.c          |  2 --
+ libavutil/tx_template.c | 21 +++++++++++++++++----
+ 3 files changed, 17 insertions(+), 8 deletions(-)
+
+diff --git a/libavutil/Makefile b/libavutil/Makefile
+index 1f91fd5..0762856 100644
+--- a/libavutil/Makefile
++++ b/libavutil/Makefile
+@@ -199,8 +199,6 @@ OBJS = adler32.o                                                        \
+        tea.o                                                            \
+        tx.o                                                             \
+        tx_float.o                                                       \
+-       tx_double.o                                                      \
+-       tx_int32.o                                                       \
+        uuid.o                                                           \
+        version.o                                                        \
+        video_enc_params.o                                               \
+diff --git a/libavutil/tx.c b/libavutil/tx.c
+index 05c132a..56b605c 100644
+--- a/libavutil/tx.c
++++ b/libavutil/tx.c
+@@ -339,8 +339,6 @@ static const FFTXCodelet * const ff_tx_null_list[] = {
+ /* Array of all compiled codelet lists. Order is irrelevant. */
+ static const FFTXCodelet * const * const codelet_list[] = {
+     ff_tx_codelet_list_float_c,
+-    ff_tx_codelet_list_double_c,
+-    ff_tx_codelet_list_int32_c,
+     ff_tx_null_list,
+ #if HAVE_X86ASM
+     ff_tx_codelet_list_float_x86,
+diff --git a/libavutil/tx_template.c b/libavutil/tx_template.c
+index ecee572..2ef25d9 100644
+--- a/libavutil/tx_template.c
++++ b/libavutil/tx_template.c
+@@ -29,6 +29,18 @@
+ #define TABLE_DEF(name, size) \
+     DECLARE_ALIGNED(32, TXSample, TX_TAB(ff_tx_tab_ ##name))[size]
+ 
++/* Only the assembly needs the tables above 8192 */
++#if ARCH_AARCH64 || HAVE_X86ASM
++#define SR_LARGE_TABLES \
++    SR_TABLE(16384)    \
++    SR_TABLE(32768)    \
++    SR_TABLE(65536)    \
++    SR_TABLE(131072)   \
++
++#else
++#define SR_LARGE_TABLES
++#endif
++
+ #define SR_POW2_TABLES \
+     SR_TABLE(8)        \
+     SR_TABLE(16)       \
+@@ -41,10 +53,7 @@
+     SR_TABLE(2048)     \
+     SR_TABLE(4096)     \
+     SR_TABLE(8192)     \
+-    SR_TABLE(16384)    \
+-    SR_TABLE(32768)    \
+-    SR_TABLE(65536)    \
+-    SR_TABLE(131072)   \
++    SR_LARGE_TABLES    \
+ 
+ #define SR_TABLE(len) \
+     TABLE_DEF(len, len/4 + 1);
+@@ -716,10 +725,12 @@ DECL_SR_CODELET(1024,512,256)
+ DECL_SR_CODELET(2048,1024,512)
+ DECL_SR_CODELET(4096,2048,1024)
+ DECL_SR_CODELET(8192,4096,2048)
++#if ARCH_AARCH64 || HAVE_X86ASM
+ DECL_SR_CODELET(16384,8192,4096)
+ DECL_SR_CODELET(32768,16384,8192)
+ DECL_SR_CODELET(65536,32768,16384)
+ DECL_SR_CODELET(131072,65536,32768)
++#endif
+ 
+ static av_cold int TX_NAME(ff_tx_fft_init)(AVTXContext *s,
+                                            const FFTXCodelet *cd,
+@@ -2148,10 +2159,12 @@ const FFTXCodelet * const TX_NAME(ff_tx_codelet_list)[] = {
+     &TX_NAME(ff_tx_fft2048_ns_def),
+     &TX_NAME(ff_tx_fft4096_ns_def),
+     &TX_NAME(ff_tx_fft8192_ns_def),
++#if ARCH_AARCH64 || HAVE_X86ASM
+     &TX_NAME(ff_tx_fft16384_ns_def),
+     &TX_NAME(ff_tx_fft32768_ns_def),
+     &TX_NAME(ff_tx_fft65536_ns_def),
+     &TX_NAME(ff_tx_fft131072_ns_def),
++#endif
+ 
+     /* Prime factor codelets */
+     &TX_NAME(ff_tx_fft3_ns_def),
+-- 
+2.56.0
+

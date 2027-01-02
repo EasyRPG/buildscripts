@@ -424,6 +424,16 @@ function patches_common {
 		)
 	fi
 
+	# ffmpeg: allocate tables on heap, remove unused transforms (saves up to 2.4 MiB)
+	if [ -d "$FFMPEG_DIR" ]; then
+		verbosemsg "ffmpeg"
+
+		(cd $FFMPEG_DIR
+			patch -Np1 < $_SCRIPT_DIR/ffmpeg-heap-tables.patch
+			patch -Np1 < $_SCRIPT_DIR/ffmpeg-tx-reduce.patch
+		)
+	fi
+
 	verbosemsg "ICU"
 	cp icudt*.dat $ICU_DIR/source/data/in
 	(cd $ICU_DIR/source
