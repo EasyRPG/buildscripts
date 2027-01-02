@@ -26,3 +26,6 @@ xcopy /Y /I /E ..\icu-easyrpg ports\icu-easyrpg
 xcopy /Y /I /E ..\fluidsynth-easyrpg ports\fluidsynth-easyrpg
 :: lhasa (delete when upstream port accepted)
 xcopy /Y /I /E ..\lhasa-easyrpg ports\lhasa-easyrpg
+
+:: ffmpeg: Only build the formats used by the Player
+git apply --ignore-whitespace ..\helper\ffmpeg-options.patch || exit /b 1

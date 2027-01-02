@@ -95,6 +95,18 @@ INIH_DIR="inih-r63"
 LHASA_URL="https://github.com/fragglet/lhasa/releases/download/v0.6.0/lhasa-0.6.0.tar.gz"
 LHASA_DIR="lhasa-0.6.0"
 
+FFMPEG_URL="https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz"
+FFMPEG_ARGS="--disable-everything --disable-autodetect --disable-programs --disable-doc --disable-debug \
+--disable-network --disable-avdevice --disable-avfilter --disable-swscale --enable-swresample \
+--enable-small --disable-x86asm --disable-mmx \
+--enable-demuxer=avi,mpegps,mpegvideo,mov,matroska \
+--enable-parser=mpeg4video,mpegaudio,mjpeg,mpegvideo,vc1,h264,vp8,aac,vorbis,opus \
+--enable-decoder=mpeg4,cinepak,mjpeg,mpeg1video,mpeg2video,mpegvideo,h264,vp8 \
+--enable-decoder=msmpeg4v1,msmpeg4v2,msmpeg4v3,wmv1,wmv2,wmv3,indeo3,indeo4,indeo5 \
+--enable-decoder=truemotion1,msvideo1,msrle,dvvideo,rawvideo \
+--enable-decoder=mp2,mp3,aac,vorbis,opus,adpcm_ms,adpcm_ima_dk3,truespeech,pcm_s16le,pcm_u8"
+FFMPEG_DIR="ffmpeg-9.1"
+
 ICU_URL="https://github.com/unicode-org/icu/releases/download/release-79.1/icu4c-79.1-sources.tgz"
 ICU_DIR="icu"
 ICU_ARGS="--enable-strict=no --disable-tests --disable-samples \

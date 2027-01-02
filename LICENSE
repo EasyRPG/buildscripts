@@ -3,6 +3,7 @@ library.
 
 In short:
 expat: MIT
+FFmpeg: LGPLv2.1+
 FluidLite: LGPLv2.1+
 FluidSynth: LGPLv2.1+
 fmt: MIT

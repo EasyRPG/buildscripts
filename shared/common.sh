@@ -244,6 +244,26 @@ function install_lib_liblcf {
 	fi
 }
 
+# ffmpeg has its own configure script that is not compatible with autotools
+function install_lib_ffmpeg {
+	headermsg "**** Building ${1%-*} ****"
+
+	ccachify_compiler
+
+	(cd $1
+		shift
+
+		# CFLAGS are not used for assembler files
+		ASFLAGS="$CFLAGS" $CONFIGURE_WRAPPER ./configure --prefix=$PLATFORM_PREFIX \
+			${CC:+--cc="$CC"} ${CXX:+--cxx="$CXX"} $@
+		make clean
+		make
+		make install
+	)
+
+	unccachify_compiler
+}
+
 function install_lib_icu_native {
 	headermsg "**** Building ICU (native) ****"
 
@@ -420,7 +440,7 @@ function cleanup {
 	libvorbis-*/ tremor-*/ mpg123-*/ libsndfile-*/ libxmp-lite-*/ speexdsp-*/ \
 	libsamplerate-*/ wildmidi-*/ opus-*/ opusfile-*/ icu/ icu-native/ icu-cross/ \
 	SDL3-*/ fmt-*/ FluidLite-*/ fluidsynth-*/ json-*/ inih-*/ \
-	lhasa-*/ freeimage-* liblcf/
+	lhasa-*/ ffmpeg-*/ freeimage-* liblcf/
 	rm -f *.zip *.bz2 *.gz *.xz *.tgz icudt* .patches-applied config.cache meson-cross.txt
 	rm -rf sbin/ share/
 	rm -f lib/*.la
